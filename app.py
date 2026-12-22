@@ -9,8 +9,7 @@ from PIL import Image, ImageOps
 app = Flask(__name__)
 client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
-HTML_PAGE = """
-<!DOCTYPE html>
+HTML_PAGE = '''<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -26,7 +25,6 @@ HTML_PAGE = """
       color: #1f2937;
     }
     .page { max-width: 860px; margin: auto; }
-
     .capture-box {
       background: #ffffff;
       border-radius: 16px;
@@ -102,9 +100,7 @@ HTML_PAGE = """
       cursor: pointer;
     }
     .btn-primary:disabled { background: #86efac; cursor: not-allowed; }
-
     #dashboard { display: none; }
-
     .top-header {
       display: flex;
       align-items: center;
@@ -154,12 +150,7 @@ HTML_PAGE = """
     }
     .plate-badge span:last-child { border-right: none; }
     .plate-emirate { font-size: 10px; letter-spacing: 0.4px; color: #374151; text-transform: uppercase; }
-    .sub-status {
-      font-size: 12px;
-      color: #6b7280;
-      margin-top: 6px;
-    }
-
+    .sub-status { font-size: 12px; color: #6b7280; margin-top: 6px; }
     .ready-banner {
       background: #e3f5e8;
       border-radius: 12px;
@@ -187,7 +178,6 @@ HTML_PAGE = """
     .ready-title { font-weight: 700; font-size: 15px; color: #14532d; margin: 0; }
     .ready-banner.warn .ready-title { color: #7f1d1d; }
     .ready-sub { font-size: 12px; color: #166534; margin: 2px 0 0 0; }
-
     .timeline-card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -198,11 +188,7 @@ HTML_PAGE = """
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
     }
-    .step-top {
-      display: flex;
-      align-items: center;
-      margin-bottom: 8px;
-    }
+    .step-top { display: flex; align-items: center; margin-bottom: 8px; }
     .step-circle {
       width: 34px;
       height: 34px;
@@ -215,17 +201,11 @@ HTML_PAGE = """
       font-size: 15px;
       flex-shrink: 0;
     }
-    .step-line {
-      height: 2px;
-      background: #22c55e;
-      flex: 1;
-      margin-left: 6px;
-    }
+    .step-line { height: 2px; background: #22c55e; flex: 1; margin-left: 6px; }
     .step:last-child .step-line { display: none; }
     .step-name { font-weight: 700; font-size: 13px; color: #111827; }
     .step-time { font-weight: 400; color: #6b7280; font-size: 12px; margin-left: 4px; }
     .step-desc { font-size: 12px; color: #6b7280; margin-top: 2px; }
-
     .section-heading {
       font-size: 11px;
       font-weight: 700;
@@ -253,12 +233,7 @@ HTML_PAGE = """
       min-height: 135px;
     }
     .bento-hero { min-height: 280px; }
-    .photo-card img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .photo-tag {
       position: absolute;
       left: 10px;
@@ -270,7 +245,6 @@ HTML_PAGE = """
       padding: 3px 9px;
       border-radius: 6px;
     }
-
     .pills-row {
       display: flex;
       flex-wrap: wrap;
@@ -290,7 +264,6 @@ HTML_PAGE = """
     }
     .spec-pill strong { color: #111827; font-weight: 700; }
     .spec-pill span.muted { color: #6b7280; }
-
     .details-card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -310,12 +283,7 @@ HTML_PAGE = """
       margin-bottom: 3px;
     }
     .detail-item .val { font-size: 14px; font-weight: 600; color: #111827; }
-
-    .actions-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .actions-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn-secondary {
       flex: 1;
       min-width: 150px;
@@ -340,7 +308,6 @@ HTML_PAGE = """
       color: #ffffff;
       cursor: pointer;
     }
-
     @media (max-width: 640px) {
       .timeline-card { grid-template-columns: 1fr 1fr; }
       .step-line { display: none; }
@@ -376,3 +343,5 @@ HTML_PAGE = """
           <div class="upload-tile" id="tile-back">
             <img class="thumb" id="prev-back">
             <span class="tile-label">🔙 4. Back (Optional)</span>
+            <input type="file" id="back" accept="image/*" capture="environment" onchange="previewFile(this, 'back')">
+          </div>
