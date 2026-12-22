@@ -27,7 +27,6 @@ HTML_PAGE = """
     }
     .page { max-width: 860px; margin: auto; }
 
-    /* Capture Form Card */
     .capture-box {
       background: #ffffff;
       border-radius: 16px;
@@ -46,7 +45,7 @@ HTML_PAGE = """
     }
     .upload-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -63,9 +62,7 @@ HTML_PAGE = """
       text-align: center;
       cursor: pointer;
       overflow: hidden;
-      transition: border-color 0.2s, background 0.2s;
     }
-    .upload-tile:hover { border-color: #16a34a; background: #f0fdf4; }
     .upload-tile.has-file { border-style: solid; border-color: #16a34a; }
     .upload-tile input[type="file"] {
       position: absolute;
@@ -89,7 +86,7 @@ HTML_PAGE = """
       font-size: 12px;
       font-weight: 600;
       color: #334155;
-      background: rgba(255,255,255,0.88);
+      background: rgba(255,255,255,0.9);
       padding: 4px 8px;
       border-radius: 6px;
     }
@@ -106,10 +103,8 @@ HTML_PAGE = """
     }
     .btn-primary:disabled { background: #86efac; cursor: not-allowed; }
 
-    /* Dashboard Result View */
     #dashboard { display: none; }
 
-    /* Top Header */
     .top-header {
       display: flex;
       align-items: center;
@@ -165,7 +160,6 @@ HTML_PAGE = """
       margin-top: 6px;
     }
 
-    /* Green Ready Banner */
     .ready-banner {
       background: #e3f5e8;
       border-radius: 12px;
@@ -194,7 +188,6 @@ HTML_PAGE = """
     .ready-banner.warn .ready-title { color: #7f1d1d; }
     .ready-sub { font-size: 12px; color: #166534; margin: 2px 0 0 0; }
 
-    /* 4-Step Timeline Card */
     .timeline-card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -205,7 +198,6 @@ HTML_PAGE = """
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
     }
-    .step { position: relative; }
     .step-top {
       display: flex;
       align-items: center;
@@ -221,8 +213,6 @@ HTML_PAGE = """
       align-items: center;
       justify-content: center;
       font-size: 15px;
-      position: relative;
-      z-index: 2;
       flex-shrink: 0;
     }
     .step-line {
@@ -236,7 +226,6 @@ HTML_PAGE = """
     .step-time { font-weight: 400; color: #6b7280; font-size: 12px; margin-left: 4px; }
     .step-desc { font-size: 12px; color: #6b7280; margin-top: 2px; }
 
-    /* Photos Bento Grid */
     .section-heading {
       font-size: 11px;
       font-weight: 700;
@@ -280,10 +269,8 @@ HTML_PAGE = """
       font-weight: 600;
       padding: 3px 9px;
       border-radius: 6px;
-      backdrop-filter: blur(4px);
     }
 
-    /* Bottom Pills */
     .pills-row {
       display: flex;
       flex-wrap: wrap;
@@ -304,7 +291,6 @@ HTML_PAGE = """
     .spec-pill strong { color: #111827; font-weight: 700; }
     .spec-pill span.muted { color: #6b7280; }
 
-    /* Details & Action Bar */
     .details-card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -315,7 +301,7 @@ HTML_PAGE = """
       gap: 12px;
       margin-bottom: 14px;
     }
-    .detail-item label {
+    .detail-item .lbl {
       display: block;
       font-size: 11px;
       text-transform: uppercase;
@@ -323,7 +309,7 @@ HTML_PAGE = """
       font-weight: 700;
       margin-bottom: 3px;
     }
-    .detail-item div { font-size: 14px; font-weight: 600; color: #111827; }
+    .detail-item .val { font-size: 14px; font-weight: 600; color: #111827; }
 
     .actions-row {
       display: flex;
@@ -332,7 +318,7 @@ HTML_PAGE = """
     }
     .btn-secondary {
       flex: 1;
-      min-width: 160px;
+      min-width: 150px;
       padding: 12px;
       border-radius: 10px;
       border: 1px solid #d1d5db;
@@ -344,7 +330,7 @@ HTML_PAGE = """
     }
     .btn-whatsapp {
       flex: 1;
-      min-width: 160px;
+      min-width: 150px;
       padding: 12px;
       border-radius: 10px;
       border: none;
@@ -365,7 +351,6 @@ HTML_PAGE = """
 </head>
 <body>
   <div class="page">
-    <!-- Upload / Capture Section -->
     <div class="capture-box" id="captureBox">
       <div class="capture-title">
         <span>🚗 New Vehicle Check-In</span>
@@ -373,12 +358,21 @@ HTML_PAGE = """
       </div>
       <form id="scanForm">
         <div class="upload-grid">
-          <label class="upload-tile" id="tile-mulkiya">
+          <div class="upload-tile" id="tile-mulkiya">
             <img class="thumb" id="prev-mulkiya">
             <span class="tile-label">🪪 1. Mulkiya *</span>
             <input type="file" id="mulkiya" accept="image/*" capture="environment" required onchange="previewFile(this, 'mulkiya')">
-          </label>
-          <label class="upload-tile" id="tile-front">
+          </div>
+          <div class="upload-tile" id="tile-front">
             <img class="thumb" id="prev-front">
             <span class="tile-label">🚘 2. Front & Plate *</span>
             <input type="file" id="front" accept="image/*" capture="environment" required onchange="previewFile(this, 'front')">
+          </div>
+          <div class="upload-tile" id="tile-odometer">
+            <img class="thumb" id="prev-odometer">
+            <span class="tile-label">⏱️ 3. Cluster / KM *</span>
+            <input type="file" id="odometer" accept="image/*" capture="environment" required onchange="previewFile(this, 'odometer')">
+          </div>
+          <div class="upload-tile" id="tile-back">
+            <img class="thumb" id="prev-back">
+            <span class="tile-label">🔙 4. Back (Optional)</span>
