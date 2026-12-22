@@ -1,13 +1,28 @@
 import io
 import os
 import json
-from flask import Flask, request, send_file, jsonify
+from functools import wraps
+from flask import Flask, request, send_file, jsonify, session, redirect, url_for
 from google import genai
 from google.genai import types
 from PIL import Image, ImageOps
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-98765")
 client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+
+APP_USER = os.environ.get("APP_USERNAME", "reception")
+APP_PASS = os.environ.get("APP_PASSWORD", "hello@123")
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get("logged_in"):
+            if request.path == "/analyze":
+                return jsonify({"error": "Session expired. Please log in again."}), 401
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated
 
 def prepare_image(file_storage, max_size=(850, 850)):
     img = Image.open(file_storage)
@@ -19,11 +34,31 @@ def prepare_image(file_storage, max_size=(850, 850)):
     img.close()
     return types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg")
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or request.form
+        username = data.get("username", "").strip()
+        password = data.get("password", "").strip()
+        if username == APP_USER and password == APP_PASS:
+            session["logged_in"] = True
+            session["staff_name"] = username
+            return jsonify({"ok": True})
+        return jsonify({"ok": False, "error": "Invalid username or password"}), 401
+    return send_file("login.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
 @app.route("/")
+@login_required
 def index():
     return send_file("index.html")
 
 @app.route("/analyze", methods=["POST"])
+@login_required
 def analyze():
     try:
         contents = []
