@@ -3,147 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Workshop Reception Login</title>
+  <title>AutoPulse UAE · Workshop Portal</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f5f7f8;
-      margin: 0;
-      padding: 16px;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #1f2937;
+      margin: 0; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #0f2922 0%, #0b1116 60%, #070a0d 100%);
+      display: flex; align-items: center; justify-content: center; padding: 16px; color: #f8fafc; overflow: hidden;
     }
-    .login-card {
-      width: 100%;
-      max-width: 380px;
-      background: #ffffff;
-      border-radius: 16px;
-      padding: 28px 24px;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    .glow {
+      position: fixed; width: 380px; height: 380px; border-radius: 50%;
+      background: rgba(16, 185, 129, 0.14); filter: blur(90px);
+      animation: floatGlow 7s ease-in-out infinite alternate; pointer-events: none;
     }
-    .badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: #e3f5e8;
-      color: #16a34a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      margin: 0 auto 14px auto;
+    @keyframes floatGlow { from { transform: translate(-40px, -30px); } to { transform: translate(50px, 40px); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      position: relative; width: 100%; max-width: 410px;
+      background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 22px;
+      padding: 32px 26px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      animation: slideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    h1 {
-      font-size: 20px;
-      font-weight: 700;
-      text-align: center;
-      margin: 0 0 6px 0;
-      color: #111827;
+    .logo-ring {
+      width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 14px auto;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
     }
-    p.sub {
-      font-size: 13px;
-      color: #6b7280;
-      text-align: center;
-      margin: 0 0 22px 0;
+    h1 { text-align: center; font-size: 22px; margin: 0 0 4px 0; letter-spacing: -0.3px; }
+    .sub { text-align: center; font-size: 13px; color: #94a3b8; margin: 0 0 22px 0; }
+    .role-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+    .pill {
+      padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03); color: #cbd5e1; font-size: 12px; font-weight: 600;
+      text-align: center; cursor: pointer; transition: all 0.2s;
     }
+    .pill:hover, .pill.active { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #fff; }
     .field { margin-bottom: 14px; }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: #374151;
-      margin-bottom: 6px;
-    }
+    label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
     input {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1px solid #d1d5db;
-      border-radius: 10px;
-      font-size: 15px;
-      outline: none;
+      width: 100%; padding: 13px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(15, 23, 42, 0.65);
+      color: #fff; font-size: 15px; outline: none; transition: border-color 0.2s;
     }
-    input:focus { border-color: #16a34a; }
+    input:focus { border-color: #10b981; }
     button {
-      width: 100%;
-      padding: 13px;
-      margin-top: 6px;
-      background: #16a34a;
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
+      width: 100%; padding: 14px; margin-top: 6px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s;
     }
-    button:disabled { background: #86efac; }
-    .err {
-      margin-top: 12px;
-      padding: 10px;
-      border-radius: 8px;
-      background: #fee2e2;
-      color: #991b1b;
-      font-size: 13px;
-      text-align: center;
-      display: none;
-    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); }
+    .err { margin-top: 12px; padding: 10px; border-radius: 10px; background: rgba(239, 68, 68, 0.18); color: #fca5a5; font-size: 13px; text-align: center; display: none; }
   </style>
 </head>
 <body>
-  <div class="login-card">
-    <div class="badge">🚗</div>
-    <h1>Workshop Reception</h1>
-    <p class="sub">Sign in to access AI Vehicle Check-In</p>
+  <div class="glow"></div>
+  <div class="card">
+    <div class="logo-ring">🚘</div>
+    <h1>AutoPulse Workshop OS</h1>
+    <p class="sub">Sign in to your station (Admin · Reception · Driver)</p>
+    <div class="role-pills">
+      <div class="pill" onclick="fillDemo('reception')">🪪 Reception</div>
+      <div class="pill" onclick="fillDemo('driver')">📷 Driver</div>
+      <div class="pill" onclick="fillDemo('admin')">🛡️ Admin</div>
+    </div>
     <form id="loginForm">
       <div class="field">
-        <label for="username">Staff Username</label>
-        <input type="text" id="username" autocomplete="username" required>
+        <label>Username</label>
+        <input type="text" id="username" placeholder="e.g. reception / driver / admin" required>
       </div>
       <div class="field">
-        <label for="password">Password</label>
-        <input type="password" id="password" autocomplete="current-password" required>
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" required>
       </div>
-      <button type="submit" id="loginBtn">Sign In</button>
-      <div class="err" id="errBox"></div>
+      <button type="submit" id="btn">Enter Portal →</button>
+      <div class="err" id="err"></div>
     </form>
   </div>
-
   <script>
+    function fillDemo(u) { document.getElementById('username').value = u; document.getElementById('password').focus(); }
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('loginBtn');
-      const errBox = document.getElementById('errBox');
-      btn.disabled = true;
-      btn.innerText = "Signing in...";
-      errBox.style.display = "none";
-
+      const btn = document.getElementById('btn');
+      const err = document.getElementById('err');
+      btn.disabled = true; btn.innerText = "Authenticating..."; err.style.display = "none";
       try {
-        const res = await fetch('/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: document.getElementById('username').value,
-            password: document.getElementById('password').value
-          })
+        const res = await fetch('/api/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: document.getElementById('username').value, password: document.getElementById('password').value })
         });
         const data = await res.json();
-        if (data.ok) {
-          window.location.href = "/";
-        } else {
-          errBox.innerText = data.error || "Invalid login";
-          errBox.style.display = "block";
-        }
-      } catch (err) {
-        errBox.innerText = "Connection error. Please try again.";
-        errBox.style.display = "block";
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "Sign In";
-      }
+        if (data.ok) window.location.href = data.redirect;
+        else { err.innerText = data.error || "Login failed"; err.style.display = "block"; }
+      } catch { err.innerText = "Network error"; err.style.display = "block"; }
+      finally { btn.disabled = false; btn.innerText = "Enter Portal →"; }
     });
   </script>
 </body>
