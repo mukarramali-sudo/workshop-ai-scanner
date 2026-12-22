@@ -1,4 +1,5 @@
 flask
+gunicorn
 google-genai
 pillow
-gunicorn
+psycopg2-binary
