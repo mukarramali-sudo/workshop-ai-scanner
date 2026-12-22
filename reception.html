@@ -1,0 +1,125 @@
+  <script>
+    let allCheckins = [];
+
+    function onPickMulkiya(inp) {
+      if (inp.files && inp.files[0]) {
+        document.getElementById('fileLabel').innerText = "✅ Selected: " + inp.files[0].name;
+      }
+    }
+
+    function resizeImage(file, maxDim = 900, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            c.toBlob(resolve, 'image/jpeg', quality);
+          };
+          img.onerror = reject; img.src = e.target.result;
+        };
+        r.onerror = reject; r.readAsDataURL(file);
+      });
+    }
+
+    async function submitMulkiya() {
+      const inp = document.getElementById('mulkiyaInput');
+      if (!inp.files || !inp.files[0]) return alert("Please capture or select a Mulkiya photo first.");
+      const btn = document.getElementById('scanBtn');
+      btn.disabled = true; btn.innerText = "Reading Mulkiya & saving to CRM...";
+      try {
+        const blob = await resizeImage(inp.files[0]);
+        const fd = new FormData();
+        fd.append('mulkiya', blob, 'mulkiya.jpg');
+        const res = await fetch('/api/reception/scan-mulkiya', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || "Scan failed");
+        inp.value = "";
+        document.getElementById('fileLabel').innerText = "Tap to Scan / Upload UAE Mulkiya";
+        loadQueue();
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false; btn.innerText = "Scan Mulkiya & Send to Driver Queue →";
+      }
+    }
+
+    async function loadQueue() {
+      const res = await fetch('/api/checkins');
+      if (!res.ok) return;
+      const data = await res.json();
+      allCheckins = data.checkins || [];
+      const box = document.getElementById('queueList');
+      if (!allCheckins.length) {
+        box.innerHTML = `<div style="background:#fff;padding:24px;border-radius:14px;text-align:center;color:#6b7280;">No vehicles checked in yet today.</div>`;
+        return;
+      }
+      box.innerHTML = allCheckins.map(c => {
+        let badge = `<span class="badge st-wait">⏳ Waiting for Driver Photos</span>`;
+        if (c.status === 'READY_FOR_JOBCARD') badge = `<span class="badge st-ready">✨ Photos Ready · Create Job Card</span>`;
+        if (c.status === 'JOB_CARD_ISSUED') badge = `<span class="badge st-done">📋 Job Card Issued</span>`;
+        return `
+          <div class="job-row" onclick="openJob(${c.id})" style="cursor:pointer;">
+            <div>
+              <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${c.owner_name || 'Customer'}</div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div class="plate-pill"><span>${c.emirate || 'UAE'}</span><span>${c.plate_code || '-'}</span><span>${c.plate_number || c.mulkiya_plate}</span></div>
+                <span style="font-size:13px; color:#4b5563;">${c.car_make_model || ''}</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              ${badge}
+              <div style="font-size:11px; color:#6b7280; margin-top:4px;">Updated ${c.updated_at}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openJob(id) {
+      const c = allCheckins.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('mTitle').innerText = `${c.owner_name} · ${c.mulkiya_plate}`;
+      const banner = document.getElementById('mBanner');
+      if (c.status === 'WAITING_DRIVER') {
+        banner.style.background = '#fef3c7'; banner.style.color = '#92400e';
+        banner.innerText = '⏳ Waiting for Driver to capture Front, Back, Left, Right & Cluster photos...';
+      } else if (c.plate_match) {
+        banner.style.background = '#dcfce7'; banner.style.color = '#166534';
+        banner.innerText = `✓ Plate Verified (${c.mulkiya_plate}) · Inspected by ${c.driver_user || 'Driver'}`;
+      } else {
+        banner.style.background = '#fee2e2'; banner.style.color = '#991b1b';
+        banner.innerText = `⚠️ Plate Mismatch! Mulkiya: ${c.mulkiya_plate} vs Exterior: ${c.car_plate}`;
+      }
+
+      document.getElementById('mDetails').innerHTML = `
+        <div class="d-box"><small>Vehicle</small><strong>${c.car_make_model || '-'}</strong></div>
+        <div class="d-box"><small>VIN / Chassis</small><strong>${c.vin_chassis || '-'}</strong></div>
+        <div class="d-box"><small>Odometer</small><strong>${c.odometer_km || 'Pending'} km</strong></div>
+        <div class="d-box"><small>Fuel Level</small><strong>${c.fuel_level || 'Pending'}</strong></div>
+        <div class="d-box"><small>Mulkiya Expiry</small><strong>${c.expiry_date || '-'}</strong></div>
+        <div class="d-box"><small>Condition</small><strong>${c.exterior_condition || 'Pending'}</strong></div>
+        <div class="d-box" style="grid-column:1/-1;"><small>Dashboard Warning Lights</small><strong>${c.warning_lights || 'Pending'}</strong></div>
+      `;
+
+      const shareText = `🚗 *WORKSHOP JOB CARD #${c.id}*\nOwner: ${c.owner_name}\nPlate: ${c.mulkiya_plate}\nVehicle: ${c.car_make_model}\nVIN: ${c.vin_chassis}\nOdometer: ${c.odometer_km || 'N/A'} km | Fuel: ${c.fuel_level || 'N/A'}\nCondition: ${c.exterior_condition || 'N/A'}\nWarnings: ${c.warning_lights || 'None'}`;
+      document.getElementById('mWhatsappBtn').onclick = () => window.open("https://wa.me" + encodeURIComponent(shareText), "_blank");
+      document.getElementById('mIssueBtn').onclick = async () => {
+        await fetch(`/api/checkins/${c.id}/complete`, { method: 'POST' });
+        closeModal(); loadQueue();
+      };
+      document.getElementById('jobModal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('jobModal').style.display = 'none'; }
+    loadQueue();
+    setInterval(loadQueue, 5000);
+  </script>
+</body>
+</html>
