@@ -15,177 +15,370 @@ HTML_PAGE = """
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Workshop Reception</title>
+  <title>AI Workshop Check-In</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #222; }
-    .container { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-    h2 { margin-top: 0; color: #1a237e; text-align: center; }
-    .card { border: 1px solid #ddd; border-radius: 8px; padding: 14px; margin-bottom: 14px; background: #fafafa; }
-    label { font-weight: bold; display: block; margin-bottom: 6px; }
-    input[type="file"] { width: 100%; }
-    button { width: 100%; padding: 14px; background: #1a237e; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
-    button:disabled { background: #9fa8da; }
-    .result { margin-top: 20px; padding: 15px; border-radius: 8px; background: #e8f5e9; border: 1px solid #a5d6a7; display: none; }
-    .match-ok { color: #2e7d32; font-weight: bold; }
-    .match-warn { color: #c62828; font-weight: bold; }
-    pre { white-space: pre-wrap; font-size: 13px; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f5f7f8;
+      margin: 0;
+      padding: 16px;
+      color: #1f2937;
+    }
+    .page { max-width: 860px; margin: auto; }
+
+    /* Capture Form Card */
+    .capture-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      margin-bottom: 20px;
+    }
+    .capture-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .upload-tile {
+      position: relative;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      height: 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-tile:hover { border-color: #16a34a; background: #f0fdf4; }
+    .upload-tile.has-file { border-style: solid; border-color: #16a34a; }
+    .upload-tile input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .upload-tile img.thumb {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .upload-tile .tile-label {
+      position: relative;
+      z-index: 2;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      background: rgba(255,255,255,0.88);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { background: #86efac; cursor: not-allowed; }
+
+    /* Dashboard Result View */
+    #dashboard { display: none; }
+
+    /* Top Header */
+    .top-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .mulkiya-thumb {
+      width: 68px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #d1d5db;
+      background: #fef3c7;
+      flex-shrink: 0;
+    }
+    .owner-block { flex: 1; min-width: 220px; }
+    .owner-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: #111827;
+      margin: 0 0 6px 0;
+      line-height: 1.2;
+    }
+    .vehicle-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .plate-badge {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid #1f2937;
+      border-radius: 6px;
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      color: #111827;
+      overflow: hidden;
+    }
+    .plate-badge span {
+      padding: 3px 8px;
+      border-right: 1px solid #e5e7eb;
+    }
+    .plate-badge span:last-child { border-right: none; }
+    .plate-emirate { font-size: 10px; letter-spacing: 0.4px; color: #374151; text-transform: uppercase; }
+    .sub-status {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 6px;
+    }
+
+    /* Green Ready Banner */
+    .ready-banner {
+      background: #e3f5e8;
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .ready-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #16a34a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .ready-banner.warn { background: #fee2e2; }
+    .ready-banner.warn .ready-icon { background: #dc2626; }
+    .ready-title { font-weight: 700; font-size: 15px; color: #14532d; margin: 0; }
+    .ready-banner.warn .ready-title { color: #7f1d1d; }
+    .ready-sub { font-size: 12px; color: #166534; margin: 2px 0 0 0; }
+
+    /* 4-Step Timeline Card */
+    .timeline-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .step { position: relative; }
+    .step-top {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .step-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #16a34a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+    .step-line {
+      height: 2px;
+      background: #22c55e;
+      flex: 1;
+      margin-left: 6px;
+    }
+    .step:last-child .step-line { display: none; }
+    .step-name { font-weight: 700; font-size: 13px; color: #111827; }
+    .step-time { font-weight: 400; color: #6b7280; font-size: 12px; margin-left: 4px; }
+    .step-desc { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+    /* Photos Bento Grid */
+    .section-heading {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #6b7280;
+      text-transform: uppercase;
+      margin: 0 0 10px 2px;
+    }
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bento-subgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .photo-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #e5e7eb;
+      min-height: 135px;
+    }
+    .bento-hero { min-height: 280px; }
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-tag {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgba(17, 24, 39, 0.72);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Bottom Pills */
+    .pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .spec-pill {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: #374151;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .spec-pill strong { color: #111827; font-weight: 700; }
+    .spec-pill span.muted { color: #6b7280; }
+
+    /* Details & Action Bar */
+    .details-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .detail-item label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #6b7280;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .detail-item div { font-size: 14px; font-weight: 600; color: #111827; }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-secondary {
+      flex: 1;
+      min-width: 160px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      color: #111827;
+      cursor: pointer;
+    }
+    .btn-whatsapp {
+      flex: 1;
+      min-width: 160px;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #16a34a;
+      font-weight: 700;
+      font-size: 14px;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      .timeline-card { grid-template-columns: 1fr 1fr; }
+      .step-line { display: none; }
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-hero { min-height: 210px; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h2>🚗 AI Vehicle Check-In</h2>
-    <form id="scanForm">
-      <div class="card">
-        <label>1. Scan Mulkiya (Registration Card)</label>
-        <input type="file" id="mulkiya" accept="image/*" capture="environment" required>
+  <div class="page">
+    <!-- Upload / Capture Section -->
+    <div class="capture-box" id="captureBox">
+      <div class="capture-title">
+        <span>🚗 New Vehicle Check-In</span>
+        <span style="font-size:12px; color:#6b7280; font-weight:500;">Tap tiles to snap photos</span>
       </div>
-      <div class="card">
-        <label>2. Scan Car Exterior (Plate & Body)</label>
-        <input type="file" id="car" accept="image/*" capture="environment" required>
-      </div>
-      <div class="card">
-        <label>3. Scan Odometer (Dashboard KM)</label>
-        <input type="file" id="odometer" accept="image/*" capture="environment" required>
-      </div>
-      <button type="submit" id="submitBtn">Analyze & Generate Job Card</button>
-    </form>
-
-    <div id="resultBox" class="result">
-      <h3>📋 Draft Job Card Ready</h3>
-      <p id="plateStatus"></p>
-      <pre id="jsonOutput"></pre>
-    </div>
-  </div>
-
-  <script>
-    function resizeImage(file, maxDim = 1024, quality = 0.8) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
-              }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    document.getElementById('scanForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.innerText = "Optimizing & Scanning with AI...";
-
-      try {
-        const [mulkiyaBlob, carBlob, odoBlob] = await Promise.all([
-          resizeImage(document.getElementById('mulkiya').files[0]),
-          resizeImage(document.getElementById('car').files[0]),
-          resizeImage(document.getElementById('odometer').files[0])
-        ]);
-
-        const formData = new FormData();
-        formData.append('mulkiya', mulkiyaBlob, 'mulkiya.jpg');
-        formData.append('car', carBlob, 'car.jpg');
-        formData.append('odometer', odoBlob, 'odometer.jpg');
-
-        const res = await fetch('/analyze', { method: 'POST', body: formData });
-        const data = await res.json();
-
-        if (!res.ok || data.error) {
-          throw new Error(data.error || "Server error (" + res.status + ")");
-        }
-
-        document.getElementById('resultBox').style.display = 'block';
-        const statusEl = document.getElementById('plateStatus');
-        if (data.plate_match) {
-          statusEl.innerHTML = "✅ Plate Number Matched: " + data.mulkiya_plate;
-          statusEl.className = "match-ok";
-        } else {
-          statusEl.innerHTML = "⚠️ Plate Mismatch! Mulkiya: " + data.mulkiya_plate + " vs Car: " + data.car_plate;
-          statusEl.className = "match-warn";
-        }
-        document.getElementById('jsonOutput').innerText = JSON.stringify(data, null, 2);
-      } catch (err) {
-        alert("Error scanning images: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "Analyze & Generate Job Card";
-      }
-    });
-  </script>
-</body>
-</html>
-"""
-
-def prepare_image(file_storage, max_size=(1024, 1024)):
-    img = Image.open(file_storage)
-    img = ImageOps.exif_transpose(img)
-    img = img.convert("RGB")
-    img.thumbnail(max_size)
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=80)
-    img.close()
-    return types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg")
-
-@app.route("/")
-def index():
-    return render_template_string(HTML_PAGE)
-
-@app.route("/analyze", methods=["POST"])
-def analyze():
-    try:
-        mulkiya_part = prepare_image(request.files["mulkiya"])
-        car_part = prepare_image(request.files["car"])
-        odo_part = prepare_image(request.files["odometer"])
-
-        prompt = """
-        You are a UAE automotive workshop check-in AI. Analyze these 3 images in order:
-        Image 1: UAE Mulkiya (vehicle registration card).
-        Image 2: Exterior photo of the car showing license plate and body condition.
-        Image 3: Dashboard odometer cluster.
-
-        Extract all details into strict JSON with these exact keys:
-        - mulkiya_plate: string (plate number & emirate code from Mulkiya)
-        - car_plate: string (plate number & code read from car exterior)
-        - plate_match: boolean (true if both plates match, ignoring spaces)
-        - vin_chassis: string (17-character VIN from Mulkiya)
-        - owner_name: string (owner name in English)
-        - car_make_model: string (make, model, year, and color)
-        - expiry_date: string (registration expiry date)
-        - odometer_km: string (mileage reading from dashboard)
-        - warning_lights: list of strings (any active dashboard warning lights)
-        - exterior_condition: string (note any visible scratches, dents, or 'Clean')
-        Return ONLY raw JSON, no markdown formatting.
-        """
-
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=[prompt, mulkiya_part, car_part, odo_part]
-        )
-
-        clean_text = response.text.strip().removeprefix("```json").removesuffix("```").strip()
-        return jsonify(json.loads(clean_text))
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
+      <form id="scanForm">
+        <div class="upload-grid">
+          <label class="upload-tile" id="tile-mulkiya">
+            <img class="thumb" id="prev-mulkiya">
+            <span class="tile-label">🪪 1. Mulkiya *</span>
+            <input type="file" id="mulkiya" accept="image/*" capture="environment" required onchange="previewFile(this, 'mulkiya')">
+          </label>
+          <label class="upload-tile" id="tile-front">
+            <img class="thumb" id="prev-front">
+            <span class="tile-label">🚘 2. Front & Plate *</span>
+            <input type="file" id="front" accept="image/*" capture="environment" required onchange="previewFile(this, 'front')">
