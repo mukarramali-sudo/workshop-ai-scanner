@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Driver Inspection · Live Scanner</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #090d12; color: #f8fafc; }
+    .topbar { padding: 14px 18px; background: #111827; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1f2937; }
+    .topbar h1 { font-size: 16px; margin: 0; }
+    .topbar a { color: #9ca3af; text-decoration: none; font-size: 13px; }
+    .wrap { max-width: 640px; margin: auto; padding: 16px; }
+    .car-card {
+      background: #131b24; border: 1px solid #1f2937; border-radius: 16px; padding: 16px;
+      margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .car-card:hover { border-color: #10b981; transform: translateY(-2px); }
+    .plate { background: #fff; color: #111; font-weight: 800; padding: 4px 10px; border-radius: 6px; font-size: 13px; display: inline-block; margin-bottom: 4px; }
+
+    #cameraScreen { display: none; position: fixed; inset: 0; background: #000; z-index: 100; flex-direction: column; }
+    .cam-header {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 10; padding: 14px 16px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .video-wrap { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; }
+
+    .guide-frame {
+      position: absolute; width: 84%; max-width: 420px; height: 230px;
+      border: 2px solid rgba(16, 185, 129, 0.85); border-radius: 18px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px;
+      pointer-events: none;
+    }
+    .scan-laser {
+      position: absolute; left: 8px; right: 8px; height: 2px;
+      background: linear-gradient(90deg, transparent, #10b981, transparent);
+      box-shadow: 0 0 12px #10b981;
+      animation: laserScan 2.4s ease-in-out infinite;
+    }
+    @keyframes laserScan { 0%, 100% { top: 12px; } 50% { top: calc(100% - 14px); } }
+    .guide-badge {
+      background: rgba(16, 185, 129, 0.92); color: #fff; font-weight: 700; font-size: 13px;
+      padding: 5px 12px; border-radius: 999px;
+    }
+    .guide-hint { color: #e2e8f0; font-size: 12px; text-shadow: 0 1px 4px #000; }
+
+    .cam-controls {
+      background: #0b1016; padding: 14px 16px 24px 16px; border-top: 1px solid #1f2937;
+    }
+    .thumbs-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+    .t-slot {
+      height: 52px; border-radius: 8px; border: 1.5px solid #374151; background: #111827;
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #9ca3af; cursor: pointer;
+    }
+    .t-slot.active { border-color: #10b981; color: #fff; }
+    .t-slot.done { border-color: #22c55e; }
+    .t-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .shutter-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .shutter-btn {
+      width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #10b981;
+      cursor: pointer; flex-shrink: 0; box-shadow: 0 0 20px rgba(16,185,129,0.5);
+    }
+    .submit-btn {
+      flex: 1; padding: 16px; border-radius: 12px; border: none; background: #16a34a;
+      color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
+    }
+    .submit-btn:disabled { background: #374151; color: #9ca3af; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>📷 Driver Inspection Queue</h1>
+    <a href="/logout">Logout</a>
+  </div>
+
+  <div class="wrap">
+    <p style="font-size:13px; color:#9ca3af; margin-top:0;">Tap a checked-in vehicle below to open the live camera scanner:</p>
+    <div id="driverQueue"></div>
+  </div>
+
+  <div id="cameraScreen">
+    <div class="cam-header">
+      <div>
+        <strong id="camCarTitle" style="font-size:15px;">Vehicle</strong>
+        <div id="camCarSub" style="font-size:12px; color:#94a3b8;">Align inside frame</div>
+      </div>
+      <button onclick="closeCamera()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;padding:7px 12px;border-radius:8px;font-weight:700;">✕ Close</button>
+    </div>
+
+    <div class="video-wrap">
+      <video id="video" autoplay playsinline></video>
+      <div class="guide-frame">
+        <div class="scan-laser"></div>
+        <span class="guide-badge" id="stepBadge">1 / 5 · FRONT & PLATE</span>
+        <span class="guide-hint" id="stepHint">Align front bumper & license plate inside frame</span>
+      </div>
+    </div>
+
+    <div class="cam-controls">
+      <div class="thumbs-strip" id="thumbsStrip"></div>
+      <div class="shutter-row">
+        <label style="background:#1f2937;padding:12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">
+          📁 File
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleFallbackFile(this)">
+        </label>
+        <button class="shutter-btn" onclick="snapPhoto()" title="Capture Photo"></button>
+        <button class="submit-btn" id="sendInspectBtn" onclick="uploadInspection()" disabled>Send to Reception →</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const STEPS = [
+      { key: 'front', label: 'Front', badge: '1 / 5 · FRONT & PLATE', hint: 'Center front bumper & license plate inside frame' },
+      { key: 'back', label: 'Back', badge: '2 / 5 · REAR VIEW', hint: 'Align rear bumper & tail lights inside frame' },
+      { key: 'left', label: 'Left', badge: '3 / 5 · LEFT SIDE', hint: 'Capture full driver/left side panels' },
+      { key: 'right', label: 'Right', badge: '4 / 5 · RIGHT SIDE', hint: 'Capture full passenger/right side panels' },
+      { key: 'cluster', label: 'Cluster', badge: '5 / 5 · ODOMETER & FUEL', hint: 'Align dashboard KM & fuel gauge inside frame' }
+    ];
+
+    let activeCheckin = null;
+    let currentStep = 0;
+    let capturedBlobs = {};
+    let capturedUrls = {};
+    let mediaStream = null;
+
+    async function loadDriverQueue() {
+      const res = await fetch('/api/checkins');
+      if (!res.ok) return;
+      const data = await res.json();
+      const waiting = (data.checkins || []).filter(c => c.status === 'WAITING_DRIVER');
+      const box = document.getElementById('driverQueue');
+      if (!waiting.length) {
+        box.innerHTML = `<div style="background:#131b24;padding:24px;border-radius:14px;text-align:center;color:#9ca3af;">No cars waiting for inspection right now.</div>`;
+        return;
+      }
+      box.innerHTML = waiting.map(c => `
+        <div class="car-card" onclick='startCamera(${JSON.stringify(c)})'>
+          <div>
+            <div class="plate">${c.mulkiya_plate}</div>
+            <div style="font-weight:700; font-size:15px;">${c.car_make_model || 'Vehicle'}</div>
+            <div style="font-size:12px; color:#9ca3af;">Owner: ${c.owner_name} · Checked in ${c.created_at}</div>
+          </div>
+          <div style="background:#10b981; color:#fff; padding:10px 14px; border-radius:10px; font-weight:700; font-size:13px;">
+            Scan Now →
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function startCamera(checkin) {
+      activeCheckin = checkin;
+      currentStep = 0;
+      capturedBlobs = {};
+      capturedUrls = {};
+      document.getElementById('camCarTitle').innerText = checkin.mulkiya_plate + " · " + (checkin.car_make_model || '');
+      document.getElementById('camCarSub').innerText = "Owner: " + checkin.owner_name;
+      document.getElementById('cameraScreen').style.display = 'flex';
+      renderSteps();
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
+        document.getElementById('video').srcObject = mediaStream;
+      } catch (e) {
+        alert("Live camera blocked by browser permissions—use the '📁 File' button at bottom-left to take photos.");
+      }
+    }
+
+    function closeCamera() {
+      if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+      document.getElementById('cameraScreen').style.display = 'none';
+    }
+
+    function renderSteps() {
+      const s = STEPS[currentStep];
+      document.getElementById('stepBadge').innerText = s.badge;
+      document.getElementById('stepHint').innerText = s.hint;
+
+      document.getElementById('thumbsStrip').innerHTML = STEPS.map((st, idx) => {
+        const has = capturedUrls[st.key];
+        return `<div class="t-slot ${idx === currentStep ? 'active' : ''} ${has ? 'done' : ''}" onclick="currentStep=${idx};renderSteps();">
+          ${has ? `<img src="${has}">` : st.label}
+        </div>`;
+      }).join('');
+
+      const count = Object.keys(capturedBlobs).length;
+      const btn = document.getElementById('sendInspectBtn');
+      btn.disabled = count < 2;
+      btn.innerText = count >= 5 ? "Submit All 5 Photos →" : `Submit (${count}/5) →`;
+    }
+
+    function snapPhoto() {
+      const video = document.getElementById('video');
+      if (!video.videoWidth) return;
+      const maxDim = 850;
+      let w = video.videoWidth, h = video.videoHeight;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+      canvas.toBlob((blob) => {
+        const key = STEPS[currentStep].key;
+        capturedBlobs[key] = blob;
+        capturedUrls[key] = URL.createObjectURL(blob);
+        if (currentStep < STEPS.length - 1) currentStep++;
+        renderSteps();
+      }, 'image/jpeg', 0.8);
+    }
+
+    function handleFallbackFile(inp) {
+      if (!inp.files || !inp.files[0]) return;
+      const key = STEPS[currentStep].key;
+      capturedBlobs[key] = inp.files[0];
+      capturedUrls[key] = URL.createObjectURL(inp.files[0]);
+      if (currentStep < STEPS.length - 1) currentStep++;
+      renderSteps();
+      inp.value = "";
+    }
+
+    async function uploadInspection() {
+      const btn = document.getElementById('sendInspectBtn');
+      btn.disabled = true; btn.innerText = "AI Analyzing Vehicle...";
+      try {
+        const fd = new FormData();
+        for (const [k, blob] of Object.entries(capturedBlobs)) {
+          fd.append(k, blob, k + '.jpg');
+        }
+        const res = await fetch(`/api/driver/inspect/${activeCheckin.id}`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || "Inspection failed");
+        closeCamera();
+        alert("✅ Inspection sent to Reception!");
+        loadDriverQueue();
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false; renderSteps();
+      }
+    }
+
+    loadDriverQueue();
+    setInterval(loadDriverQueue, 6000);
+  </script>
+</body>
+</html>
+
+
